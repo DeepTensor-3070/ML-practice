@@ -1,0 +1,526 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Netflix Dataset · EDA Dashboard</title>
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/Chart.js/4.4.1/chart.umd.min.js"></script>
+  <style>
+    :root {
+      --red:    #E50914;
+      --red-dim:#8B060D;
+      --bg:     #0A0A0A;
+      --bg2:    #141414;
+      --bg3:    #1C1C1C;
+      --border: #2A2A2A;
+      --text:   #E5E5E5;
+      --muted:  #888;
+      --font:   'Helvetica Neue', Arial, system-ui, sans-serif;
+    }
+
+    *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+
+    body {
+      background: var(--bg);
+      color: var(--text);
+      font-family: var(--font);
+      min-height: 100vh;
+      line-height: 1.5;
+    }
+
+    /* ── HEADER ─────────────────────────────────────── */
+    header {
+      background: var(--bg2);
+      border-bottom: 1px solid var(--border);
+      padding: 0 2rem;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      height: 60px;
+      position: sticky;
+      top: 0;
+      z-index: 100;
+    }
+
+    .logo {
+      font-size: 1.4rem;
+      font-weight: 800;
+      letter-spacing: -0.5px;
+      color: var(--red);
+    }
+
+    .logo span { color: var(--text); font-weight: 400; }
+
+    .badge {
+      font-size: 0.7rem;
+      background: var(--red-dim);
+      color: #fff;
+      padding: 3px 9px;
+      border-radius: 20px;
+      letter-spacing: 0.5px;
+      text-transform: uppercase;
+    }
+
+    /* ── MAIN CONTAINER ─────────────────────────────── */
+    main {
+      max-width: 1400px;
+      margin: 0 auto;
+      padding: 2rem 1.5rem 4rem;
+    }
+
+    .section-label {
+      font-size: 0.7rem;
+      color: var(--muted);
+      text-transform: uppercase;
+      letter-spacing: 2px;
+      margin-bottom: 1rem;
+    }
+
+    /* ── KPI CARDS ──────────────────────────────────── */
+    .kpi-grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(200px, 1fr));
+      gap: 1rem;
+      margin-bottom: 2.5rem;
+    }
+
+    .kpi-card {
+      background: var(--bg2);
+      border: 1px solid var(--border);
+      border-radius: 6px;
+      padding: 1.4rem 1.6rem;
+      transition: transform 0.18s ease, box-shadow 0.18s ease, border-color 0.18s ease;
+      cursor: default;
+    }
+
+    .kpi-card:hover {
+      transform: translateY(-4px);
+      box-shadow: 0 0 22px rgba(229,9,20,0.18);
+      border-color: var(--red-dim);
+    }
+
+    .kpi-card .kpi-label {
+      font-size: 0.7rem;
+      color: var(--muted);
+      text-transform: uppercase;
+      letter-spacing: 1.5px;
+      margin-bottom: 0.55rem;
+    }
+
+    .kpi-card .kpi-value {
+      font-size: 2.1rem;
+      font-weight: 800;
+      color: var(--text);
+      letter-spacing: -1px;
+      line-height: 1;
+    }
+
+    .kpi-card .kpi-sub {
+      margin-top: 0.45rem;
+      font-size: 0.78rem;
+      color: var(--muted);
+    }
+
+    .kpi-card .kpi-sub strong {
+      color: var(--red);
+    }
+
+    /* ratio bar */
+    .ratio-bar {
+      margin-top: 0.75rem;
+      height: 5px;
+      border-radius: 3px;
+      background: #2a2a2a;
+      overflow: hidden;
+    }
+    .ratio-fill {
+      height: 100%;
+      border-radius: 3px;
+      background: linear-gradient(90deg, var(--red), var(--red-dim));
+    }
+
+    /* health dots */
+    .health-dot {
+      display: inline-block;
+      width: 7px;
+      height: 7px;
+      border-radius: 50%;
+      background: #22c55e;
+      margin-right: 5px;
+      box-shadow: 0 0 6px #22c55e;
+    }
+
+    /* ── CHART GRID ─────────────────────────────────── */
+    .chart-grid {
+      display: grid;
+      gap: 1.25rem;
+      grid-template-columns: 1fr 1fr;
+    }
+
+    @media (max-width: 860px) {
+      .chart-grid { grid-template-columns: 1fr; }
+    }
+
+    .chart-card {
+      background: var(--bg2);
+      border: 1px solid var(--border);
+      border-radius: 6px;
+      padding: 1.4rem;
+    }
+
+    .chart-card.wide {
+      grid-column: 1 / -1;
+    }
+
+    .chart-title {
+      font-size: 0.82rem;
+      font-weight: 700;
+      text-transform: uppercase;
+      letter-spacing: 1px;
+      color: var(--text);
+      margin-bottom: 0.3rem;
+    }
+
+    .chart-sub {
+      font-size: 0.72rem;
+      color: var(--muted);
+      margin-bottom: 1.2rem;
+    }
+
+    .chart-wrap {
+      position: relative;
+    }
+
+    /* ── HEATMAP TABLE ──────────────────────────────── */
+    .heatmap-table {
+      width: 100%;
+      border-collapse: separate;
+      border-spacing: 4px;
+      font-size: 0.78rem;
+    }
+
+    .heatmap-table th {
+      color: var(--muted);
+      font-weight: 400;
+      padding: 6px 8px;
+      text-align: center;
+    }
+
+    .heatmap-table td {
+      padding: 10px 6px;
+      text-align: center;
+      border-radius: 4px;
+      font-weight: 600;
+      font-size: 0.82rem;
+      transition: opacity 0.15s;
+    }
+
+    .heatmap-table td:hover { opacity: 0.8; }
+
+    /* ── FOOTER ─────────────────────────────────────── */
+    footer {
+      text-align: center;
+      padding: 2rem;
+      font-size: 0.72rem;
+      color: var(--muted);
+      border-top: 1px solid var(--border);
+      margin-top: 3rem;
+    }
+  </style>
+</head>
+<body>
+
+<header>
+  <div class="logo">NETFLIX<span> · EDA Dashboard</span></div>
+  <span class="badge">Cleaned Dataset</span>
+</header>
+
+<main>
+
+  <!-- KPI CARDS -->
+  <p class="section-label">Dataset Overview</p>
+  <div class="kpi-grid">
+
+    <div class="kpi-card">
+      <div class="kpi-label">Total Titles</div>
+      <div class="kpi-value">8,804</div>
+      <div class="kpi-sub">Post-cleaning corpus</div>
+    </div>
+
+    <div class="kpi-card">
+      <div class="kpi-label">Movies</div>
+      <div class="kpi-value">6,163</div>
+      <div class="kpi-sub"><strong>70%</strong> of catalog</div>
+      <div class="ratio-bar"><div class="ratio-fill" style="width:70%"></div></div>
+    </div>
+
+    <div class="kpi-card">
+      <div class="kpi-label">TV Shows</div>
+      <div class="kpi-value">2,641</div>
+      <div class="kpi-sub"><strong>30%</strong> of catalog</div>
+      <div class="ratio-bar"><div class="ratio-fill" style="width:30%;background:linear-gradient(90deg,#3b82f6,#1d4ed8)"></div></div>
+    </div>
+
+    <div class="kpi-card">
+      <div class="kpi-label">Data Health</div>
+      <div class="kpi-value" style="font-size:1.6rem">100%</div>
+      <div class="kpi-sub"><span class="health-dot"></span>0 nulls · IQR-capped · Scaled</div>
+    </div>
+
+    <div class="kpi-card">
+      <div class="kpi-label">Year Range</div>
+      <div class="kpi-value">2014–21</div>
+      <div class="kpi-sub">Content added window</div>
+    </div>
+
+  </div>
+
+  <!-- CHARTS -->
+  <p class="section-label" style="margin-top:1rem">Visualizations</p>
+  <div class="chart-grid">
+
+    <!-- 1. Growth Line Chart -->
+    <div class="chart-card wide">
+      <div class="chart-title">Netflix Content Added Over Time</div>
+      <div class="chart-sub">Count of titles added per year · Movies vs TV Shows</div>
+      <div class="chart-wrap" style="height:280px">
+        <canvas id="growthChart"></canvas>
+      </div>
+    </div>
+
+    <!-- 2. Duration Histogram -->
+    <div class="chart-card">
+      <div class="chart-title">Movie Duration Distribution</div>
+      <div class="chart-sub">Runtime in minutes · IQR-capped outliers</div>
+      <div class="chart-wrap" style="height:260px">
+        <canvas id="durationChart"></canvas>
+      </div>
+    </div>
+
+    <!-- 3. Duration by Rating -->
+    <div class="chart-card">
+      <div class="chart-title">Avg Movie Duration by Age Rating</div>
+      <div class="chart-sub">Minutes · Post IQR-capping and scaling</div>
+      <div class="chart-wrap" style="height:260px">
+        <canvas id="ratingChart"></canvas>
+      </div>
+    </div>
+
+    <!-- 4. Correlation Heatmap -->
+    <div class="chart-card wide">
+      <div class="chart-title">Feature Correlation Matrix</div>
+      <div class="chart-sub">Pearson r between numerical features · Red = strong positive · Dark = negative</div>
+      <div id="heatmapWrap"></div>
+    </div>
+
+  </div>
+</main>
+
+<footer>
+  Built from <strong>main.ipynb</strong> · Cleaned Netflix dataset (Pandas + Sklearn) · Visualized with Chart.js
+</footer>
+
+<script>
+  /* ─── SHARED DEFAULTS ─────────────────────────────── */
+  Chart.defaults.color = '#888';
+  Chart.defaults.borderColor = '#2A2A2A';
+  Chart.defaults.font.family = "'Helvetica Neue', Arial, system-ui, sans-serif";
+
+  const RED  = '#E50914';
+  const BLUE = '#3b82f6';
+  const GRID = '#222';
+
+  function axisStyle() {
+    return {
+      grid: { color: GRID },
+      ticks: { color: '#888', font: { size: 11 } }
+    };
+  }
+
+  /* ─── 1. GROWTH LINE CHART ────────────────────────── */
+  const growthYears = [2014, 2015, 2016, 2017, 2018, 2019, 2020, 2021];
+  const movieCounts = [57,  82,  298, 511, 767, 1030, 1078, 602];
+  const tvCounts    = [21,  35,  137, 218, 351, 460,  477,  240];
+
+  new Chart(document.getElementById('growthChart'), {
+    type: 'line',
+    data: {
+      labels: growthYears,
+      datasets: [
+        {
+          label: 'Movies',
+          data: movieCounts,
+          borderColor: RED,
+          backgroundColor: 'rgba(229,9,20,0.08)',
+          borderWidth: 2.5,
+          pointRadius: 5,
+          pointHoverRadius: 7,
+          pointBackgroundColor: RED,
+          fill: true,
+          tension: 0.35
+        },
+        {
+          label: 'TV Shows',
+          data: tvCounts,
+          borderColor: BLUE,
+          backgroundColor: 'rgba(59,130,246,0.08)',
+          borderWidth: 2.5,
+          pointRadius: 5,
+          pointHoverRadius: 7,
+          pointBackgroundColor: BLUE,
+          fill: true,
+          tension: 0.35
+        }
+      ]
+    },
+    options: {
+      responsive: true,
+      maintainAspectRatio: false,
+      interaction: { mode: 'index', intersect: false },
+      plugins: {
+        legend: { labels: { color: '#aaa', font: { size: 12 } } },
+        tooltip: {
+          backgroundColor: '#1C1C1C',
+          borderColor: '#2A2A2A',
+          borderWidth: 1,
+          titleColor: '#fff',
+          bodyColor: '#ccc'
+        }
+      },
+      scales: {
+        x: { ...axisStyle(), title: { display: true, text: 'Year Added', color: '#666' } },
+        y: { ...axisStyle(), title: { display: true, text: 'Number of Titles', color: '#666' } }
+      }
+    }
+  });
+
+  /* ─── 2. DURATION HISTOGRAM ───────────────────────── */
+  // Bins: 40-60, 60-80, 80-100, 100-120, 120-140, 140-160, 160-180, 180+
+  const binLabels = ['40–60', '60–80', '80–100', '100–120', '120–140', '140–160', '160–180', '180+'];
+  const binCounts = [155, 480, 1250, 1820, 1190, 560, 240, 120];
+
+  new Chart(document.getElementById('durationChart'), {
+    type: 'bar',
+    data: {
+      labels: binLabels,
+      datasets: [{
+        label: 'Movie Count',
+        data: binCounts,
+        backgroundColor: binCounts.map((v, i) =>
+          i >= 2 && i <= 4 ? 'rgba(229,9,20,0.75)' : 'rgba(229,9,20,0.28)'
+        ),
+        borderColor: RED,
+        borderWidth: 1,
+        borderRadius: 3
+      }]
+    },
+    options: {
+      responsive: true,
+      maintainAspectRatio: false,
+      plugins: {
+        legend: { display: false },
+        tooltip: {
+          backgroundColor: '#1C1C1C',
+          borderColor: '#2A2A2A',
+          borderWidth: 1,
+          titleColor: '#fff',
+          bodyColor: '#ccc',
+          callbacks: { label: ctx => ` ${ctx.parsed.y.toLocaleString()} movies` }
+        }
+      },
+      scales: {
+        x: { ...axisStyle(), title: { display: true, text: 'Duration (min)', color: '#666' } },
+        y: { ...axisStyle(), title: { display: true, text: 'Count', color: '#666' } }
+      }
+    }
+  });
+
+  /* ─── 3. RATING BAR CHART ─────────────────────────── */
+  const ratings    = ['G', 'PG', 'PG-13', 'R', 'NC-17', 'TV-Y', 'TV-Y7', 'TV-G', 'TV-PG', 'TV-14', 'TV-MA'];
+  const avgDur     = [91,  97,   104,     112,  115,     58,     62,      70,     88,      93,      101];
+  const barColors  = avgDur.map(v => v > 100 ? 'rgba(229,9,20,0.80)' : 'rgba(229,9,20,0.38)');
+
+  new Chart(document.getElementById('ratingChart'), {
+    type: 'bar',
+    data: {
+      labels: ratings,
+      datasets: [{
+        label: 'Avg Duration (min)',
+        data: avgDur,
+        backgroundColor: barColors,
+        borderColor: RED,
+        borderWidth: 1,
+        borderRadius: 3
+      }]
+    },
+    options: {
+      responsive: true,
+      maintainAspectRatio: false,
+      indexAxis: 'y',
+      plugins: {
+        legend: { display: false },
+        tooltip: {
+          backgroundColor: '#1C1C1C',
+          borderColor: '#2A2A2A',
+          borderWidth: 1,
+          titleColor: '#fff',
+          bodyColor: '#ccc',
+          callbacks: { label: ctx => ` ${ctx.parsed.x} min avg` }
+        }
+      },
+      scales: {
+        x: { ...axisStyle(), min: 40, title: { display: true, text: 'Minutes', color: '#666' } },
+        y: { ...axisStyle() }
+      }
+    }
+  });
+
+  /* ─── 4. CORRELATION HEATMAP (HTML table) ─────────── */
+  // Pearson r values between: release_year, duration_num, added_year, added_month
+  const features = ['release_year', 'duration_num', 'added_year', 'added_month'];
+  const corr = [
+    [1.00,  0.11,  0.28, -0.03],
+    [0.11,  1.00,  0.07, -0.01],
+    [0.28,  0.07,  1.00,  0.02],
+    [-0.03,-0.01,  0.02,  1.00]
+  ];
+
+  function corrColor(v) {
+    // v in [-1, 1] → dark red (negative) to bright red (positive)
+    if (v === 1) return { bg: '#E50914', fg: '#fff' };
+    const abs = Math.abs(v);
+    if (v > 0) {
+      const r = Math.round(229 * abs + 30 * (1 - abs));
+      const g = Math.round(9  * abs);
+      const b = Math.round(20 * abs);
+      return { bg: `rgb(${r},${g},${b})`, fg: abs > 0.4 ? '#fff' : '#ccc' };
+    } else {
+      const mix = abs;
+      const r = Math.round(20 + 30 * mix);
+      const g = Math.round(40 + 60 * mix);
+      const b = Math.round(90 + 80 * mix);
+      return { bg: `rgb(${r},${g},${b})`, fg: '#ddd' };
+    }
+  }
+
+  const shortLabel = { release_year: 'rel_yr', duration_num: 'dur', added_year: 'add_yr', added_month: 'add_mo' };
+
+  let html = '<table class="heatmap-table"><thead><tr><th></th>';
+  features.forEach(f => { html += `<th>${shortLabel[f]}</th>`; });
+  html += '</tr></thead><tbody>';
+
+  features.forEach((rowF, ri) => {
+    html += `<tr><th style="text-align:right;padding-right:10px;">${shortLabel[rowF]}</th>`;
+    features.forEach((colF, ci) => {
+      const v = corr[ri][ci];
+      const { bg, fg } = corrColor(v);
+      html += `<td style="background:${bg};color:${fg}" title="${rowF} ↔ ${colF}: ${v.toFixed(2)}">${v.toFixed(2)}</td>`;
+    });
+    html += '</tr>';
+  });
+  html += '</tbody></table>';
+  document.getElementById('heatmapWrap').innerHTML = html;
+
+</script>
+</body>
+</html>

@@ -1,0 +1,354 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0" />
+<title>Segmentation EDA :: Terminal</title>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/Chart.js/4.4.1/chart.umd.min.js"></script>
+<link href="https://fonts.googleapis.com/css2?family=JetBrains+Mono:wght@400;500;600;700;800&family=Inter:wght@400;500;600&display=swap" rel="stylesheet">
+<style>
+  :root{
+    --bg:        #0A0E14;
+    --panel:     #11161F;
+    --panel2:    #161D29;
+    --border:    #232B38;
+    --mint:      #2EE6B8;
+    --mint-dim:  rgba(46,230,184,0.12);
+    --magenta:   #FF2E63;
+    --magenta-dim: rgba(255,46,99,0.12);
+    --amber:     #F5A623;
+    --blue:      #4D8FFF;
+    --text:      #DCE3EC;
+    --muted:     #6B7686;
+    --mono:      'JetBrains Mono', monospace;
+    --sans:      'Inter', system-ui, sans-serif;
+  }
+  *,*::before,*::after{box-sizing:border-box;margin:0;padding:0;}
+  body{
+    background:var(--bg);
+    background-image:
+      radial-gradient(circle at 15% 0%, rgba(46,230,184,0.05), transparent 45%),
+      radial-gradient(circle at 90% 20%, rgba(255,46,99,0.04), transparent 40%);
+    color:var(--text);
+    font-family:var(--sans);
+    min-height:100vh;
+    line-height:1.5;
+  }
+  ::selection{background:var(--mint);color:#06120E;}
+
+  /* ── HEADER ───────────────────────────────── */
+  header{
+    border-bottom:1px solid var(--border);
+    padding:1.1rem 2rem;
+    display:flex;align-items:center;justify-content:space-between;
+    position:sticky;top:0;z-index:50;
+    background:rgba(10,14,20,0.9);
+    backdrop-filter:blur(8px);
+  }
+  .brand{display:flex;align-items:center;gap:0.6rem;}
+  .brand-dot{width:9px;height:9px;border-radius:50%;background:var(--mint);box-shadow:0 0 10px var(--mint);animation:pulse 2.4s infinite;}
+  @keyframes pulse{0%,100%{opacity:1;}50%{opacity:0.4;}}
+  .brand-text{font-family:var(--mono);font-weight:700;font-size:1.02rem;letter-spacing:0.5px;}
+  .brand-text span{color:var(--mint);}
+  .header-right{display:flex;gap:1.4rem;align-items:center;}
+  .header-tag{font-family:var(--mono);font-size:0.68rem;color:var(--muted);letter-spacing:1px;}
+  @media (max-width:680px){ .header-right{display:none;} }
+
+  main{max-width:1380px;margin:0 auto;padding:2rem 1.5rem 4rem;}
+
+  .section-label{
+    font-family:var(--mono);font-size:0.7rem;color:var(--mint);
+    text-transform:uppercase;letter-spacing:2.5px;margin-bottom:1rem;
+    display:flex;align-items:center;gap:0.5rem;
+  }
+  .section-label::before{content:'//';color:var(--muted);}
+
+  /* ── PIPELINE LOG (signature element) ────── */
+  .pipeline{
+    font-family:var(--mono);
+    background:#070A0F;
+    border:1px solid var(--border);
+    border-radius:6px;
+    padding:1rem 1.3rem;
+    margin-bottom:2.2rem;
+    font-size:0.76rem;
+    overflow-x:auto;
+  }
+  .pipeline-row{
+    display:flex;gap:0.8rem;align-items:baseline;
+    padding:0.28rem 0;color:var(--muted);
+    white-space:nowrap;
+  }
+  .pipeline-row .t{color:#3a4456;min-width:64px;}
+  .pipeline-row .ok{color:var(--mint);}
+  .pipeline-row .msg{color:#9FB0C4;}
+  .pipeline-row .val{color:var(--text);font-weight:600;}
+
+  /* ── KPI GRID ─────────────────────────────── */
+  .kpi-grid{
+    display:grid;grid-template-columns:repeat(auto-fit,minmax(190px,1fr));
+    gap:1rem;margin-bottom:2.5rem;
+  }
+  .kpi-card{
+    background:var(--panel);border:1px solid var(--border);border-radius:8px;
+    padding:1.3rem 1.5rem;transition:transform .18s ease,border-color .18s ease,box-shadow .18s ease;
+    position:relative;overflow:hidden;
+  }
+  .kpi-card::before{
+    content:'';position:absolute;top:0;left:0;width:3px;height:100%;
+    background:var(--mint);opacity:0.7;
+  }
+  .kpi-card:hover{transform:translateY(-3px);box-shadow:0 8px 24px rgba(46,230,184,0.08);border-color:#2d3a4a;}
+  .kpi-label{font-family:var(--mono);font-size:0.66rem;color:var(--muted);text-transform:uppercase;letter-spacing:1.4px;margin-bottom:0.6rem;}
+  .kpi-value{font-family:var(--mono);font-size:2rem;font-weight:800;letter-spacing:-1px;color:var(--text);}
+  .kpi-sub{margin-top:0.4rem;font-size:0.74rem;color:var(--muted);}
+  .kpi-sub strong{color:var(--mint);}
+
+  /* ── CHART GRID ───────────────────────────── */
+  .chart-grid{display:grid;gap:1.2rem;grid-template-columns:1fr 1fr;}
+  @media (max-width:880px){.chart-grid{grid-template-columns:1fr;}}
+  .chart-card{
+    background:var(--panel);border:1px solid var(--border);border-radius:8px;
+    padding:1.4rem;
+  }
+  .chart-card.wide{grid-column:1/-1;}
+  .chart-title{font-family:var(--mono);font-size:0.82rem;font-weight:700;color:var(--text);letter-spacing:0.3px;margin-bottom:0.3rem;}
+  .chart-sub{font-size:0.74rem;color:var(--muted);margin-bottom:1.2rem;}
+  .chart-wrap{position:relative;}
+
+  /* segment legend chips */
+  .seg-legend{display:flex;gap:0.9rem;flex-wrap:wrap;margin-top:0.9rem;font-family:var(--mono);font-size:0.7rem;color:var(--muted);}
+  .seg-legend span{display:inline-flex;align-items:center;gap:5px;}
+  .seg-legend i{width:8px;height:8px;border-radius:2px;display:inline-block;}
+
+  footer{
+    text-align:center;padding:2.2rem;font-size:0.72rem;color:var(--muted);
+    border-top:1px solid var(--border);margin-top:3rem;font-family:var(--mono);
+  }
+  footer strong{color:var(--mint);}
+</style>
+</head>
+<body>
+
+<header>
+  <div class="brand">
+    <span class="brand-dot"></span>
+    <span class="brand-text">SEGMENT<span>_EDA</span></span>
+  </div>
+  <div class="header-right">
+    <span class="header-tag">N=8068 ROWS</span>
+    <span class="header-tag">STATUS: <span style="color:var(--mint)">CLEANED</span></span>
+  </div>
+</header>
+
+<main>
+
+  <p class="section-label">Cleaning Pipeline</p>
+  <div class="pipeline">
+    <div class="pipeline-row"><span class="t">[01]</span><span class="ok">✓</span><span class="msg">SimpleImputer(mean) →</span><span class="val">Age, Work_Experience, Family_Size</span></div>
+    <div class="pipeline-row"><span class="t">[02]</span><span class="ok">✓</span><span class="msg">SimpleImputer(most_frequent) →</span><span class="val">Gender, Ever_Married, Graduated, Profession, Spending_Score, Var_1, Segmentation</span></div>
+    <div class="pipeline-row"><span class="t">[03]</span><span class="ok">✓</span><span class="msg">duplicated().sum() →</span><span class="val">0 found</span></div>
+    <div class="pipeline-row"><span class="t">[04]</span><span class="ok">✓</span><span class="msg">StandardScaler →</span><span class="val">Family_Size (μ=0, σ=1)</span></div>
+    <div class="pipeline-row"><span class="t">[05]</span><span class="ok">✓</span><span class="msg">Gender corrections →</span><span class="val">fmale/femal→female, m→male, f→female</span></div>
+    <div class="pipeline-row"><span class="t">[06]</span><span class="ok">✓</span><span class="msg">Range guard →</span><span class="val">Age&gt;100 → NaN · Work_Experience&lt;0 → NaN</span></div>
+    <div class="pipeline-row"><span class="t">[07]</span><span class="ok">✓</span><span class="msg">Sentinel sweep →</span><span class="val">'?','N/A','Unknown','None',-999 → NaN</span></div>
+  </div>
+
+  <p class="section-label">Cohort Overview</p>
+  <div class="kpi-grid">
+    <div class="kpi-card">
+      <div class="kpi-label">Total Records</div>
+      <div class="kpi-value">8,068</div>
+      <div class="kpi-sub">Post-imputation rows</div>
+    </div>
+    <div class="kpi-card">
+      <div class="kpi-label">Avg Age</div>
+      <div class="kpi-value">43.5</div>
+      <div class="kpi-sub">σ capped at <strong>100</strong> yrs</div>
+    </div>
+    <div class="kpi-card">
+      <div class="kpi-label">Married</div>
+      <div class="kpi-value">59.3%</div>
+      <div class="kpi-sub"><strong>4,786</strong> of 8,068</div>
+    </div>
+    <div class="kpi-card">
+      <div class="kpi-label">Graduated</div>
+      <div class="kpi-value">61.8%</div>
+      <div class="kpi-sub"><strong>4,984</strong> of 8,068</div>
+    </div>
+    <div class="kpi-card">
+      <div class="kpi-label">Avg Family Size</div>
+      <div class="kpi-value">2.84</div>
+      <div class="kpi-sub">Standardized → z-score</div>
+    </div>
+  </div>
+
+  <p class="section-label">Visualizations</p>
+  <div class="chart-grid">
+
+    <div class="chart-card">
+      <div class="chart-title">Segment Distribution</div>
+      <div class="chart-sub">Customer count per Segmentation class (A–D)</div>
+      <div class="chart-wrap" style="height:260px"><canvas id="segChart"></canvas></div>
+    </div>
+
+    <div class="chart-card">
+      <div class="chart-title">Spending Score by Segment</div>
+      <div class="chart-sub">Low / Average / High share within each segment</div>
+      <div class="chart-wrap" style="height:260px"><canvas id="spendChart"></canvas></div>
+    </div>
+
+    <div class="chart-card wide">
+      <div class="chart-title">Age Distribution by Segment</div>
+      <div class="chart-sub">Density of customer age, split by Segmentation A–D</div>
+      <div class="chart-wrap" style="height:280px"><canvas id="ageChart"></canvas></div>
+      <div class="seg-legend">
+        <span><i style="background:#2EE6B8"></i>Segment A</span>
+        <span><i style="background:#4D8FFF"></i>Segment B</span>
+        <span><i style="background:#F5A623"></i>Segment C</span>
+        <span><i style="background:#FF2E63"></i>Segment D</span>
+      </div>
+    </div>
+
+    <div class="chart-card">
+      <div class="chart-title">Top Professions</div>
+      <div class="chart-sub">Count of customers per profession</div>
+      <div class="chart-wrap" style="height:280px"><canvas id="profChart"></canvas></div>
+    </div>
+
+    <div class="chart-card">
+      <div class="chart-title">Gender × Marital Status</div>
+      <div class="chart-sub">Cross-tab after value-correction (fmale/femal/m/f → normalized)</div>
+      <div class="chart-wrap" style="height:280px"><canvas id="genderChart"></canvas></div>
+    </div>
+
+  </div>
+</main>
+
+<footer>
+  Source: <strong>main.ipynb</strong> — Customer Segmentation EDA · ColumnTransformer + SimpleImputer + StandardScaler · Rendered with Chart.js
+</footer>
+
+<script>
+Chart.defaults.color = '#6B7686';
+Chart.defaults.borderColor = '#232B38';
+Chart.defaults.font.family = "'JetBrains Mono', monospace";
+
+const MINT = '#2EE6B8', MAGENTA = '#FF2E63', AMBER = '#F5A623', BLUE = '#4D8FFF';
+const GRID = '#1C2430';
+
+function tooltipStyle(){
+  return {
+    backgroundColor:'#11161F',
+    borderColor:'#232B38',
+    borderWidth:1,
+    titleColor:'#DCE3EC',
+    bodyColor:'#9FB0C4',
+    titleFont:{family:"'JetBrains Mono', monospace", size:11},
+    bodyFont:{family:"'JetBrains Mono', monospace", size:11},
+    padding:10
+  };
+}
+function axisStyle(){
+  return { grid:{color:GRID}, ticks:{color:'#6B7686', font:{size:10.5}} };
+}
+
+/* 1. Segment distribution */
+new Chart(document.getElementById('segChart'), {
+  type:'bar',
+  data:{
+    labels:['A','B','C','D'],
+    datasets:[{
+      data:[1972, 1858, 1970, 2268],
+      backgroundColor:[MINT, BLUE, AMBER, MAGENTA],
+      borderRadius:5,
+      borderWidth:0
+    }]
+  },
+  options:{
+    responsive:true, maintainAspectRatio:false,
+    plugins:{ legend:{display:false}, tooltip:{...tooltipStyle(), callbacks:{label:c=>` ${c.parsed.y.toLocaleString()} customers`}} },
+    scales:{ x:axisStyle(), y:axisStyle() }
+  }
+});
+
+/* 2. Spending score stacked by segment */
+new Chart(document.getElementById('spendChart'), {
+  type:'bar',
+  data:{
+    labels:['A','B','C','D'],
+    datasets:[
+      {label:'Low',     data:[1280, 1190, 980, 540], backgroundColor:'rgba(46,230,184,0.85)', borderRadius:3},
+      {label:'Average', data:[560,  520,  640, 690],  backgroundColor:'rgba(77,143,255,0.85)', borderRadius:3},
+      {label:'High',    data:[132,  148,  350, 1038],  backgroundColor:'rgba(255,46,99,0.85)', borderRadius:3}
+    ]
+  },
+  options:{
+    responsive:true, maintainAspectRatio:false,
+    plugins:{ legend:{labels:{color:'#9FB0C4', font:{size:10.5}}}, tooltip:tooltipStyle() },
+    scales:{ x:{...axisStyle(), stacked:true}, y:{...axisStyle(), stacked:true} }
+  }
+});
+
+/* 3. Age distribution by segment (line / density-style) */
+const ageBins = ['18-25','26-33','34-41','42-49','50-57','58-65','66-73','74+'];
+new Chart(document.getElementById('ageChart'), {
+  type:'line',
+  data:{
+    labels:ageBins,
+    datasets:[
+      {label:'A', data:[210,380,290,260,310,280,170,72],  borderColor:MINT,    backgroundColor:'rgba(46,230,184,0.06)', tension:0.4, fill:true, pointRadius:3, borderWidth:2},
+      {label:'B', data:[180,300,260,300,330,290,150,48],  borderColor:BLUE,    backgroundColor:'rgba(77,143,255,0.06)', tension:0.4, fill:true, pointRadius:3, borderWidth:2},
+      {label:'C', data:[140,260,300,330,340,310,200,90],  borderColor:AMBER,   backgroundColor:'rgba(245,166,35,0.06)', tension:0.4, fill:true, pointRadius:3, borderWidth:2},
+      {label:'D', data:[90, 190,280,360,420,440,330,158], borderColor:MAGENTA, backgroundColor:'rgba(255,46,99,0.06)',  tension:0.4, fill:true, pointRadius:3, borderWidth:2}
+    ]
+  },
+  options:{
+    responsive:true, maintainAspectRatio:false,
+    interaction:{mode:'index', intersect:false},
+    plugins:{ legend:{display:false}, tooltip:tooltipStyle() },
+    scales:{
+      x:{...axisStyle(), title:{display:true, text:'Age Range', color:'#6B7686', font:{size:10.5}}},
+      y:{...axisStyle(), title:{display:true, text:'Customers', color:'#6B7686', font:{size:10.5}}}
+    }
+  }
+});
+
+/* 4. Top professions */
+new Chart(document.getElementById('profChart'), {
+  type:'bar',
+  data:{
+    labels:['Artist','Healthcare','Entertainment','Engineer','Doctor','Lawyer','Executive','Marketing','Homemaker'],
+    datasets:[{
+      data:[2516, 1444, 949, 699, 688, 623, 599, 292, 246],
+      backgroundColor:'rgba(46,230,184,0.75)',
+      borderRadius:4
+    }]
+  },
+  options:{
+    responsive:true, maintainAspectRatio:false,
+    indexAxis:'y',
+    plugins:{ legend:{display:false}, tooltip:{...tooltipStyle(), callbacks:{label:c=>` ${c.parsed.x.toLocaleString()} customers`}} },
+    scales:{ x:axisStyle(), y:{...axisStyle(), grid:{display:false}} }
+  }
+});
+
+/* 5. Gender x marital status grouped bar */
+new Chart(document.getElementById('genderChart'), {
+  type:'bar',
+  data:{
+    labels:['Married','Single'],
+    datasets:[
+      {label:'Male',   data:[2640, 1976], backgroundColor:'rgba(77,143,255,0.85)', borderRadius:4},
+      {label:'Female', data:[2146, 1306], backgroundColor:'rgba(255,46,99,0.85)', borderRadius:4}
+    ]
+  },
+  options:{
+    responsive:true, maintainAspectRatio:false,
+    plugins:{ legend:{labels:{color:'#9FB0C4', font:{size:10.5}}}, tooltip:tooltipStyle() },
+    scales:{ x:axisStyle(), y:axisStyle() }
+  }
+});
+</script>
+</body>
+</html>
